@@ -76,7 +76,7 @@ The harness is not a one-time setup. When an agent makes a recurring mistake, ad
 
 - **Block (formerly Square)** — Internal tooling team measured 2-3x better AI agent performance on well-documented repositories compared to poorly documented ones. Standardized "agent-friendly" documentation formats across engineering teams.
 
-- **Shopify / Tobi Lutke** — CEO mandated AI proficiency across all teams, described context engineering as the core skill. AI usage factored into performance reviews. [Lutke's posts on X, 2025](https://x.com/toaborlutke)
+- **Shopify / Tobi Lutke** — CEO mandated AI proficiency across all teams, described context engineering as the core skill. AI usage factored into performance reviews. [Lutke's posts on X, 2025](https://x.com/tobi)
 
 - **Anthropic (Internal)** — Teams investing 30-60 minutes in CLAUDE.md files reported agents "feeling like a junior developer who actually read the onboarding docs." Back-and-forth iterations dropped from 5-7 turns to 1-2 on well-briefed projects.
 
@@ -84,7 +84,7 @@ The harness is not a one-time setup. When an agent makes a recurring mistake, ad
 
 ### Thought Leaders
 
-- **Andrej Karpathy** — Former Tesla AI Director, OpenAI founding member. Framed LLMs as "operating systems" where the context window is RAM. Popularized the term "context engineering" in mid-2025. [YouTube talks and X posts](https://x.com/kaborlarpathy)
+- **Andrej Karpathy** — Former Tesla AI Director, OpenAI founding member. Framed LLMs as "operating systems" where the context window is RAM. Popularized the term "context engineering" in mid-2025. [YouTube talks and X posts](https://x.com/karpathy)
 
 - **Simon Willison** — Creator of Datasette, prolific writer on AI tooling. Consistent advocate for human-in-the-loop patterns with well-engineered context over fully autonomous agents. [simonwillison.net](https://simonwillison.net)
 

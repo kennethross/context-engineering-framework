@@ -773,7 +773,7 @@ No additional table needed for MVP. Post-MVP: consider a `session_analytics` mat
 
 ## 8. Migration Strategy Notes
 
-> Migration execution is owned by Dr. Elena Vasquez (`/migration-mapper`). Notes here are for planning context only.
+> Migration execution is owned by the Migration Mapper role. Notes here are for planning context only.
 
 ### 7.1 Schema Creation Order
 
