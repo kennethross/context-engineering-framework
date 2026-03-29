@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Context Engineering Framework — Pipeline</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #060e1e;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 20px;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .canvas {
+      width: 1200px;
+      min-height: 627px;
+      background: #0f172a;
+      border-radius: 16px;
+      padding: 36px 48px 32px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Background grid decoration */
+    .canvas::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(99,102,241,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99,102,241,0.04) 1px, transparent 1px);
+      background-size: 32px 32px;
+      pointer-events: none;
+    }
+
+    /* Glow orbs */
+    .canvas::after {
+      content: '';
+      position: absolute;
+      top: -120px;
+      left: -120px;
+      width: 480px;
+      height: 480px;
+      background: radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .glow-right {
+      position: absolute;
+      bottom: -100px;
+      right: -100px;
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle, rgba(20,184,166,0.10) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 22px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .header-label {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #6366f1;
+      background: rgba(99,102,241,0.12);
+      border: 1px solid rgba(99,102,241,0.25);
+      border-radius: 20px;
+      padding: 3px 12px;
+      margin-bottom: 8px;
+    }
+
+    .header h1 {
+      font-size: 26px;
+      font-weight: 800;
+      color: #f8fafc;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .header h1 span {
+      background: linear-gradient(135deg, #6366f1 0%, #14b8a6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header p {
+      font-size: 12.5px;
+      color: #94a3b8;
+      margin-top: 5px;
+      font-weight: 400;
+    }
+
+    /* Pipeline layout */
+    .pipeline {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Input/output nodes */
+    .node {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 20px;
+      border-radius: 24px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      position: relative;
+    }
+
+    .node-input {
+      background: rgba(99,102,241,0.15);
+      border: 1.5px solid rgba(99,102,241,0.4);
+      color: #a5b4fc;
+    }
+
+    .node-output {
+      background: rgba(20,184,166,0.12);
+      border: 1.5px solid rgba(20,184,166,0.35);
+      color: #2dd4bf;
+    }
+
+    .node-final {
+      background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(20,184,166,0.15));
+      border: 1.5px solid rgba(99,102,241,0.45);
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 24px;
+    }
+
+    .node-icon {
+      width: 16px;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Arrow connector */
+    .arrow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 20px;
+      gap: 0;
+    }
+
+    .arrow-line {
+      width: 2px;
+      flex: 1;
+      background: linear-gradient(to bottom, rgba(99,102,241,0.5), rgba(99,102,241,0.2));
+    }
+
+    .arrow-head {
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 7px solid rgba(99,102,241,0.5);
+    }
+
+    .arrow.teal .arrow-line {
+      background: linear-gradient(to bottom, rgba(20,184,166,0.5), rgba(20,184,166,0.2));
+    }
+    .arrow.teal .arrow-head {
+      border-top-color: rgba(20,184,166,0.5);
+    }
+
+    /* Phase blocks */
+    .phase {
+      width: 100%;
+      border-radius: 10px;
+      padding: 10px 14px;
+      position: relative;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    /* Tech-agnostic phases: teal/green left border */
+    .phase-agnostic {
+      background: rgba(15,30,55,0.8);
+      border-left: 3px solid #14b8a6;
+    }
+
+    /* Tech-specific phase: amber left border */
+    .phase-tech {
+      background: rgba(25,18,10,0.8);
+      border-left: 3px solid #f59e0b;
+      border-color: rgba(245,158,11,0.2);
+      border-left-color: #f59e0b;
+    }
+
+    .phase-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .phase-number {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #475569;
+    }
+
+    .phase-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .phase-agnostic .phase-title {
+      color: #14b8a6;
+    }
+
+    .phase-tech .phase-title {
+      color: #f59e0b;
+    }
+
+    .badge {
+      font-size: 8.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 10px;
+      margin-left: auto;
+    }
+
+    .badge-agnostic {
+      background: rgba(20,184,166,0.1);
+      color: #5eead4;
+      border: 1px solid rgba(20,184,166,0.2);
+    }
+
+    .badge-tech {
+      background: rgba(245,158,11,0.12);
+      color: #fbbf24;
+      border: 1px solid rgba(245,158,11,0.25);
+    }
+
+    /* Agent items */
+    .agents {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .agent {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: #cbd5e1;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px;
+      padding: 3px 9px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .agent.optional {
+      color: #64748b;
+      border-style: dashed;
+    }
+
+    .agent-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #14b8a6;
+      flex-shrink: 0;
+    }
+
+    .agent.optional .agent-dot {
+      background: #475569;
+    }
+
+    .phase-tech .agent-dot {
+      background: #f59e0b;
+    }
+
+    /* Parallel bracket indicator */
+    .parallel-label {
+      font-size: 8.5px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+
+    /* Special outcome line for phase 4 */
+    .outcome {
+      font-size: 9.5px;
+      color: #78716c;
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px solid rgba(245,158,11,0.1);
+      font-style: italic;
+    }
+
+    /* Context pack node */
+    .context-pack {
+      width: 100%;
+      background: linear-gradient(135deg, rgba(99,102,241,0.08) 0%, rgba(20,184,166,0.06) 100%);
+      border: 1px solid rgba(99,102,241,0.2);
+      border-radius: 10px;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .context-pack-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+      letter-spacing: 0.02em;
+    }
+
+    .context-pack-sub {
+      font-size: 10px;
+      color: #64748b;
+      margin-top: 1px;
+    }
+
+    .doc-count {
+      font-size: 11px;
+      font-weight: 700;
+      color: #6366f1;
+      background: rgba(99,102,241,0.1);
+      border: 1px solid rgba(99,102,241,0.2);
+      border-radius: 8px;
+      padding: 4px 10px;
+      white-space: nowrap;
+    }
+
+    /* Delivery row */
+    .delivery-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .delivery-card {
+      flex: 1;
+      background: rgba(15,23,42,0.8);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 8px;
+      padding: 8px 12px;
+      text-align: center;
+    }
+
+    .delivery-icon {
+      font-size: 16px;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .delivery-title {
+      font-size: 10px;
+      font-weight: 600;
+      color: #94a3b8;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .delivery-sub {
+      font-size: 9px;
+      color: #475569;
+      margin-top: 2px;
+    }
+
+    .delivery-arrow-connector {
+      display: flex;
+      align-items: center;
+      color: #334155;
+      font-size: 14px;
+      font-weight: 300;
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      margin-top: 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .footer-note {
+      font-size: 10px;
+      color: #475569;
+      letter-spacing: 0.04em;
+    }
+
+    .footer-note span {
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    /* Validate loop badge */
+    .loop-badge {
+      font-size: 9px;
+      font-weight: 600;
+      color: #6366f1;
+      background: rgba(99,102,241,0.08);
+      border: 1px dashed rgba(99,102,241,0.2);
+      border-radius: 6px;
+      padding: 2px 8px;
+      margin-left: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="glow-right"></div>
+
+    <!-- Header -->
+    <div class="header">
+      <div class="header-label">Engineering Methodology</div>
+      <h1>Context <span>Engineering</span> Framework</h1>
+      <p>Give any AI model the right context, and it delivers great results.</p>
+    </div>
+
+    <!-- Pipeline -->
+    <div class="pipeline">
+
+      <!-- Input node -->
+      <div class="node node-input">
+        <div class="node-icon">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <circle cx="7" cy="7" r="6" stroke="#6366f1" stroke-width="1.5"/>
+            <path d="M5 7h4M7 5v4" stroke="#6366f1" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        HUMAN NEED &nbsp;—&nbsp; <em style="font-style:normal; color:#64748b; font-weight:400;">"I need a system that…"</em>
+      </div>
+
+      <div class="arrow">
+        <div class="arrow-line"></div>
+        <div class="arrow-head"></div>
+      </div>
+
+      <!-- Phase 0 -->
+      <div class="phase phase-agnostic">
+        <div class="phase-header">
+          <span class="phase-number">Phase 0</span>
+          <span class="phase-title">Capture</span>
+          <span class="badge badge-agnostic">Tech-Agnostic</span>
+        </div>
+        <div class="agents">
+          <div class="agent"><div class="agent-dot"></div>Specification Writer</div>
+        </div>
+      </div>
+
+      <div class="arrow">
+        <div class="arrow-line"></div>
+        <div class="arrow-head"></div>
+      </div>
+
+      <!-- Phase 1 -->
+      <div class="phase phase-agnostic">
+        <div class="phase-header">
+          <span class="phase-number">Phase 1</span>
+          <span class="phase-title">Understand</span>
+          <span class="badge badge-agnostic">Tech-Agnostic</span>
+        </div>
+        <div class="parallel-label">&#9632; Parallel execution</div>
+        <div class="agents">
+          <div class="agent"><div class="agent-dot"></div>Requirements Analyzer</div>
+          <div class="agent"><div class="agent-dot"></div>Product Analyst</div>
+          <div class="agent"><div class="agent-dot"></div>UX Researcher</div>
+          <div class="agent"><div class="agent-dot"></div>Module Classification</div>
+        </div>
+      </div>
+
+      <div class="arrow">
+        <div class="arrow-line"></div>
+        <div class="arrow-head"></div>
+      </div>
+
+      <!-- Phase 2 -->
+      <div class="phase phase-agnostic">
+        <div class="phase-header">
+          <span class="phase-number">Phase 2</span>
+          <span class="phase-title">Design</span>
+          <span class="badge badge-agnostic">Tech-Agnostic</span>
+        </div>
+        <div class="parallel-label">&#9632; Parallel execution</div>
+        <div class="agents">
+          <div class="agent"><div class="agent-dot"></div>Domain Modeler</div>
+          <div class="agent"><div class="agent-dot"></div>Data Modeler</div>
+          <div class="agent"><div class="agent-dot"></div>Flow Designer</div>
+          <div class="agent optional"><div class="agent-dot"></div>Algorithm Specialist</div>
+          <div class="agent optional"><div class="agent-dot"></div>UI Architect</div>
+        </div>
+      </div>
+
+      <div class="arrow">
+        <div class="arrow-line"></div>
+        <div class="arrow-head"></div>
+      </div>
+
+      <!-- Phase 3 -->
+      <div class="phase phase-agnostic">
+        <div class="phase-header">
+          <span class="phase-number">Phase 3</span>
+          <span class="phase-title">Deepen</span>
+          <span class="badge badge-agnostic">Tech-Agnostic</span>
+        </div>
+        <div class="agents">
+          <div class="agent"><div class="agent-dot"></div>Test Architect</div>
+          <div class="agent optional"><div class="agent-dot"></div>Data Architect</div>
+          <div class="agent optional"><div class="agent-dot"></div>Worked Examples</div>
+        </div>
+      </div>
+
+      <div class="arrow">
+        <div class="arrow-line"></div>
+        <div class="arrow-head"></div>
+      </div>
+
+      <!-- Phase 4 -->
+      <div class="phase phase-tech">
+        <div class="phase-header">
+          <span class="phase-number">Phase 4</span>
+          <span class="phase-title">Technology</span>
+          <span class="badge badge-tech">Only tech-specific phase</span>
+        </div>
+        <div class="agents">
+          <div class="agent"><div class="agent-dot"></div>Technology Lead</div>
+        </div>
+        <div class="outcome">Stack selection &amp; implementation guide</div>
+      </div>
+
+      <div class="arrow">
+        <div class="arrow-line"></div>
+        <div class="arrow-head"></div>
+      </div>
+
+      <!-- Phase 5 -->
+      <div class="phase phase-agnostic">
+        <div class="phase-header">
+          <span class="phase-number">Phase 5</span>
+          <span class="phase-title">Validate</span>
+          <span class="badge badge-agnostic">Tech-Agnostic</span>
+          <span class="loop-badge">↩ Loop to fill gaps</span>
+        </div>
+        <div class="agents">
+          <div class="agent"><div class="agent-dot"></div>Traceability Matrix</div>
+          <div class="agent"><div class="agent-dot"></div>100% Coverage Check</div>
+        </div>
+      </div>
+
+      <div class="arrow teal">
+        <div class="arrow-line"></div>
+        <div class="arrow-head"></div>
+      </div>
+
+      <!-- Context Pack -->
+      <div class="context-pack">
+        <div>
+          <div class="context-pack-label">Complete Context Pack</div>
+          <div class="context-pack-sub">All requirements, design, architecture &amp; constraints captured</div>
+        </div>
+        <div class="doc-count">Up to 19 documents</div>
+      </div>
+
+      <div class="arrow teal">
+        <div class="arrow-line"></div>
+        <div class="arrow-head"></div>
+      </div>
+
+      <!-- Delivery row -->
+      <div class="delivery-row">
+        <div class="delivery-card">
+          <div class="delivery-icon">🤖</div>
+          <div class="delivery-title">Any AI Model</div>
+          <div class="delivery-sub">Reads context → builds system</div>
+        </div>
+        <div class="delivery-arrow-connector">→</div>
+        <div class="delivery-card" style="flex:2; background: linear-gradient(135deg, rgba(20,184,166,0.08), rgba(99,102,241,0.06)); border-color: rgba(20,184,166,0.2);">
+          <div class="delivery-icon">✦</div>
+          <div class="delivery-title" style="color:#2dd4bf;">Working Software</div>
+          <div class="delivery-sub">Consistent, high-quality output every time</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <div class="footer-note">Works with <span>Claude</span>, <span>GPT</span>, <span>Gemini</span>, or any AI model &nbsp;·&nbsp; Dashed agents are optional, activated per project needs</div>
+    </div>
+  </div>
+</body>
+</html>
